@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerador de Prompts Nota 10</title>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       ESTILOS: Design escuro com accent âmbar/dourado.
+       Filosofia: interface consultiva, não formulário burocrático.
+       ═══════════════════════════════════════════════════════════ -->
+  <style>
+    /* ── Reset e base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #080C18;
+      --surface:   #0F1528;
+      --surface2:  #161D35;
+      --border:    #1E2A4A;
+      --accent:    #F5A623;
+      --accent2:   #E8920F;
+      --accent-dim:#3A2800;
+      --text:      #E8EAF0;
+      --text-muted:#7A85A0;
+      --text-dim:  #4A5470;
+      --success:   #34C97B;
+      --danger:    #FF5E5E;
+      --blue:      #4A90E2;
+      --radius:    12px;
+      --radius-lg: 20px;
+      --shadow:    0 4px 32px rgba(0,0,0,0.5);
+      --transition:0.28s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    html { font-size: 16px; scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 60px;
+    }
+
+    /* ── Cabeçalho ── */
+    .app-header {
+      width: 100%;
+      max-width: 700px;
+      margin-bottom: 32px;
+      text-align: center;
+      padding-top: 16px;
+    }
+
+    .app-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .logo-gem {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 0 20px rgba(245,166,35,0.3);
+    }
+
+    .app-title {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .app-subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* ── Container principal ── */
+    .app-container {
+      width: 100%;
+      max-width: 700px;
+    }
+
+    /* ── Tela inicial: escolha de modo ── */
+    .mode-selector {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mode-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+
+    .mode-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      cursor: pointer;
+      transition: border-color var(--transition), transform var(--transition), background var(--transition);
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      text-align: left;
+    }
+
+    .mode-card:hover {
+      border-color: var(--accent);
+      background: var(--surface2);
+      transform: translateY(-2px);
+    }
+
+    .mode-icon {
+      font-size: 1.8rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .mode-card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .mode-card p {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Divisor "ou" */
+    .or-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-dim);
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin: 4px 0;
+    }
+    .or-divider::before, .or-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── Templates ── */
+    .templates-section {
+      margin-top: 8px;
+    }
+
+    .templates-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .template-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all var(--transition);
+      text-align: left;
+      font-family: inherit;
+      color: var(--text);
+    }
+
+    .template-chip:hover {
+      border-color: var(--accent);
+      background: var(--surface2);
+    }
+
+    .template-chip .t-icon { font-size: 1.2rem; display: block; margin-bottom: 4px; }
+    .template-chip .t-name { font-size: 0.78rem; font-weight: 600; color: var(--text); display: block; }
+    .template-chip .t-desc { font-size: 0.7rem; color: var(--text-muted); display: block; margin-top: 2px; }
+
+    /* ── Painel de chat / entrevista ── */
+    .interview-panel {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .interview-panel.active { display: flex; }
+
+    /* Barra de progresso */
+    .progress-bar-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+    }
+
+    .progress-steps {
+      display: flex;
+      gap: 0;
+      margin-bottom: 10px;
+    }
+
+    .progress-step {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      position: relative;
+    }
+
+    .progress-step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      width: 100%;
+      height: 2px;
+      background: var(--border);
+      z-index: 0;
+      transition: background var(--transition);
+    }
+
+    .progress-step.done:not(:last-child)::after { background: var(--accent); }
+
+    .step-dot {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      position: relative;
+      z-index: 1;
+      transition: all var(--transition);
+    }
+
+    .progress-step.active .step-dot {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #000;
+      box-shadow: 0 0 12px rgba(245,166,35,0.5);
+    }
+
+    .progress-step.done .step-dot {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #000;
+    }
+
+    .step-label {
+      font-size: 0.62rem;
+      color: var(--text-dim);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .progress-step.active .step-label { color: var(--accent); font-weight: 600; }
+    .progress-step.done .step-label { color: var(--text-muted); }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .progress-title {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .progress-count {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+    }
+
+    /* Bolha de pergunta (estilo consultor) */
+    .question-bubble {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      border-top-left-radius: 4px;
+      padding: 20px 24px;
+      position: relative;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .question-avatar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .avatar-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    .question-text {
+      font-family: Georgia, serif;
+      font-size: 1.05rem;
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .question-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-style: italic;
+    }
+
+    /* Cards de sugestão */
+    .suggestions-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-top: 16px;
+      margin-bottom: 8px;
+    }
+
+    .suggestions-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .suggestion-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      cursor: pointer;
+      transition: all var(--transition);
+      text-align: left;
+      font-family: inherit;
+      color: var(--text);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .suggestion-card:hover {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+      transform: translateX(4px);
+    }
+
+    .suggestion-card:hover .s-arrow { color: var(--accent); }
+
+    .s-num {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--text-dim);
+      background: var(--border);
+      border-radius: 4px;
+      padding: 2px 6px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .s-text {
+      font-size: 0.87rem;
+      color: var(--text);
+      line-height: 1.45;
+      flex: 1;
+    }
+
+    .s-arrow {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: color var(--transition);
+    }
+
+    /* Campo de resposta customizada */
+    .custom-input-wrap {
+      margin-top: 12px;
+      position: relative;
+    }
+
+    .custom-input-label {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .custom-textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      resize: vertical;
+      min-height: 72px;
+      transition: border-color var(--transition);
+      outline: none;
+    }
+
+    .custom-textarea:focus { border-color: var(--accent); }
+    .custom-textarea::placeholder { color: var(--text-dim); }
+
+    /* Botões de ação da entrevista */
+    .interview-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 20px;
+      border-radius: var(--radius);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+      border: none;
+      outline: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+    }
+
+    .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover { border-color: var(--text-muted); color: var(--text); }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+    .btn-danger:hover { background: rgba(255,94,94,0.1); }
+
+    /* Resposta salva (chips acima do input) */
+    .saved-answer-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245,166,35,0.12);
+      border: 1px solid rgba(245,166,35,0.3);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.75rem;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    /* ── Modo Livre ── */
+    .free-mode-panel {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .free-mode-panel.active { display: flex; }
+
+    .free-input-area {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      transition: border-color var(--transition);
+    }
+    .free-input-area:focus-within { border-color: var(--accent); }
+
+    .free-input-label {
+      font-family: Georgia, serif;
+      font-size: 1rem;
+      color: var(--text);
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .free-textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      resize: none;
+      min-height: 90px;
+      outline: none;
+    }
+    .free-textarea::placeholder { color: var(--text-dim); }
+
+    .free-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Resultado elevado */
+    .elevated-result {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      animation: slideIn 0.35s ease;
+    }
+
+    .elevated-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--success);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .elevated-text {
+      font-size: 0.9rem;
+      color: var(--text);
+      line-height: 1.7;
+      white-space: pre-wrap;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .elevated-question {
+      font-family: Georgia, serif;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .elevated-choices {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ── Resultado final ── */
+    .result-panel {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .result-panel.active { display: flex; }
+
+    .result-header {
+      text-align: center;
+      padding: 8px 0;
+    }
+
+    .result-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--success);
+      background: rgba(52,201,123,0.08);
+      border: 1px solid rgba(52,201,123,0.2);
+      border-radius: 20px;
+      padding: 6px 16px;
+      margin-bottom: 8px;
+    }
+
+    .result-title {
+      font-family: Georgia, serif;
+      font-size: 1.3rem;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .result-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .result-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .result-layers {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .layer-item {
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .layer-item:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+
+    .layer-name {
+      font-size: 0.67rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .layer-value {
+      font-size: 0.88rem;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .result-prompt-wrap {
+      padding: 20px 24px;
+    }
+
+    .result-prompt-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .result-prompt-text {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      font-size: 0.88rem;
+      line-height: 1.75;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 0 24px 20px;
+    }
+
+    .btn-copy {
+      background: var(--accent);
+      color: #000;
+      flex: 1;
+      justify-content: center;
+      max-width: 220px;
+    }
+    .btn-copy:hover { background: var(--accent2); }
+    .btn-copy.copied { background: var(--success); }
+
+    /* Feedback do copy */
+    .copy-feedback {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--success);
+      color: #000;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 10px 24px;
+      border-radius: 24px;
+      opacity: 0;
+      transition: all 0.3s ease;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .copy-feedback.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── Navegação de volta ── */
+    .nav-back {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 8px 0;
+      transition: color var(--transition);
+      background: none;
+      border: none;
+      font-family: inherit;
+    }
+    .nav-back:hover { color: var(--accent); }
+
+    /* ── Rodapé ── */
+    .app-footer {
+      margin-top: 40px;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+
+    /* ── Responsivo ── */
+    @media (max-width: 520px) {
+      .templates-grid { grid-template-columns: repeat(2, 1fr); }
+      .app-title { font-size: 1.2rem; }
+      .question-text { font-size: 0.95rem; }
+      .step-label { display: none; }
+    }
+
+    /* ── Animação de entrada das telas ── */
+    .screen { animation: fadeUp 0.35s ease; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Scrollbar estilizada */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+  </style>
+</head>
+
+<body>
+
+  <!-- ══════════════════════ CABEÇALHO ══════════════════════ -->
+  <header class="app-header">
+    <div class="app-logo">
+      <div class="logo-gem">✦</div>
+      <span class="app-title">Prompt Arquiteto</span>
+    </div>
+    <p class="app-subtitle">Transforma ideias vagas em comandos que funcionam de verdade</p>
+  </header>
+
+  <!-- ══════════════════════ CONTAINER PRINCIPAL ══════════════════════ -->
+  <main class="app-container" id="appRoot">
+
+    <!-- ─────────────────────────────────────────────
+         TELA 0: Menu inicial — escolha de modo
+    ───────────────────────────────────────────── -->
+    <section id="screenHome" class="screen">
+
+      <!-- Botões de modo -->
+      <div class="mode-selector">
+
+        <div class="mode-card" onclick="entrarModoEntrevista()">
+          <div class="mode-icon">🎯</div>
+          <div>
+            <h3>Entrevista Guiada</h3>
+            <p>Responda 5 perguntas estratégicas, uma de cada vez. O sistema constrói o prompt perfeito camada por camada — como um bom consultor faria.</p>
+          </div>
+        </div>
+
+        <div class="or-divider">ou</div>
+
+        <div class="mode-card" onclick="entrarModoLivre()">
+          <div class="mode-icon">⚡</div>
+          <div>
+            <h3>Modo Livre — Elevação Instantânea</h3>
+            <p>Descreva o que quer de qualquer jeito. O sistema detecta a vagueza e devolve uma versão muito mais poderosa do seu pedido.</p>
+          </div>
+        </div>
+
+        <div class="or-divider">ou comece por um template</div>
+
+        <!-- Templates pré-prontos -->
+        <div class="templates-section">
+          <div class="mode-label">Biblioteca de Templates</div>
+          <div class="templates-grid" id="templatesGrid">
+            <!-- Gerado via JS -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────────────────────
+         TELA 1: Modo Livre com Elevação
+    ───────────────────────────────────────────── -->
+    <section id="screenFree" class="screen" style="display:none">
+      <button class="nav-back" onclick="voltarHome()">← Voltar ao início</button>
+
+      <div class="free-mode-panel active" id="freeModeInput">
+        <div class="free-input-area">
+          <label class="free-input-label" for="freeTextInput">
+            Descreva o que você quer. Pode ser vago, incompleto, em qualquer formato — eu cuido do resto.
+          </label>
+          <textarea
+            class="free-textarea"
+            id="freeTextInput"
+            placeholder="Ex: me ajuda a criar um plano de marketing... quero escrever um e-mail para meu chefe... preciso estudar inglês..."
+          ></textarea>
+        </div>
+        <div class="free-actions">
+          <button class="btn btn-ghost" onclick="voltarHome()">Cancelar</button>
+          <button class="btn btn-primary" onclick="elevarPrompt()">✦ Elevar prompt</button>
+        </div>
+      </div>
+
+      <!-- Resultado da elevação -->
+      <div id="freeElevatedResult" style="display:none" class="screen">
+        <div class="elevated-result">
+          <div class="elevated-label">✦ Versão elevada do seu pedido</div>
+          <div class="elevated-text" id="elevatedText"></div>
+          <p class="elevated-question">Quer usar esse prompt agora ou refiná-lo nas 5 camadas para deixá-lo ainda mais preciso?</p>
+          <div class="elevated-choices">
+            <button class="btn btn-primary" onclick="usarPromptElevado()">✓ Usar assim</button>
+            <button class="btn btn-ghost" onclick="refinarComEntrevista()">⚙ Refinar com 5 camadas</button>
+            <button class="btn btn-ghost" onclick="voltarModoLivre()">← Reescrever</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────────────────────
+         TELA 2: Entrevista Guiada (5 etapas)
+    ───────────────────────────────────────────── -->
+    <section id="screenInterview" class="screen" style="display:none">
+
+      <button class="nav-back" onclick="confirmarSaidaEntrevista()">← Voltar ao início</button>
+
+      <!-- Barra de progresso -->
+      <div class="progress-bar-wrap">
+        <div class="progress-steps" id="progressSteps">
+          <!-- Gerado via JS -->
+        </div>
+        <div class="progress-info">
+          <span class="progress-title" id="progressTitle"></span>
+          <span class="progress-count" id="progressCount"></span>
+        </div>
+      </div>
+
+      <!-- Área da pergunta atual -->
+      <div class="interview-panel active" id="interviewPanel">
+
+        <!-- Resposta anterior (se houver) -->
+        <div id="savedAnswerWrap" style="display:none">
+          <span class="saved-answer-badge">
+            ✓ Você respondeu: <strong id="savedAnswerPreview"></strong>
+          </span>
+        </div>
+
+        <!-- Bolha de pergunta -->
+        <div class="question-bubble" id="questionBubble">
+          <div class="question-avatar">
+            <div class="avatar-dot"></div>
+            Consultor Estratégico
+          </div>
+          <p class="question-text" id="questionText"></p>
+          <p class="question-hint" id="questionHint"></p>
+        </div>
+
+        <!-- Sugestões clicáveis -->
+        <div>
+          <div class="suggestions-label">💡 Sugestões para o seu caso</div>
+          <div class="suggestions-grid" id="suggestionsGrid">
+            <!-- Gerado via JS -->
+          </div>
+        </div>
+
+        <!-- Ou escreva a sua -->
+        <div class="custom-input-wrap">
+          <label class="custom-input-label" for="customAnswer">Ou escreva a sua própria resposta:</label>
+          <textarea
+            class="custom-textarea"
+            id="customAnswer"
+            placeholder="Escreva aqui..."
+          ></textarea>
+        </div>
+
+        <!-- Ações -->
+        <div class="interview-actions">
+          <button class="btn btn-ghost" id="btnBack" onclick="etapaAnterior()" style="display:none">← Voltar</button>
+          <button class="btn btn-primary" onclick="avancarEtapa()">
+            <span id="btnNextLabel">Próxima camada →</span>
+          </button>
+          <button class="btn btn-ghost" onclick="pularEtapa()">Pular esta camada</button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────────────────────
+         TELA 3: Prompt Gerado (Resultado Final)
+    ───────────────────────────────────────────── -->
+    <section id="screenResult" class="screen" style="display:none">
+
+      <button class="nav-back" onclick="voltarHome()">← Começar novamente</button>
+
+      <div class="result-panel active">
+
+        <div class="result-header">
+          <div class="result-badge">✦ Prompt Pronto</div>
+          <h2 class="result-title">Seu prompt está no nível certo.</h2>
+          <p class="result-subtitle">5 camadas de inteligência, zero ambiguidade.</p>
+        </div>
+
+        <div class="result-box">
+
+          <!-- Detalhamento das camadas -->
+          <div class="result-layers" id="resultLayers">
+            <!-- Gerado via JS -->
+          </div>
+
+          <!-- Prompt final compilado -->
+          <div class="result-prompt-wrap">
+            <div class="result-prompt-label">
+              <span>Prompt Completo — pronto para copiar</span>
+            </div>
+            <div class="result-prompt-text" id="finalPromptText"></div>
+          </div>
+
+          <div class="result-actions">
+            <button class="btn btn-copy" id="btnCopy" onclick="copiarPrompt()">
+              📋 Copiar Prompt
+            </button>
+            <button class="btn btn-ghost" onclick="refinarResultado()">
+              ✏️ Refinar
+            </button>
+            <button class="btn btn-ghost" onclick="voltarHome()">
+              🔄 Novo Prompt
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    Funciona 100% offline · Zero dados enviados · Feito para quem pensa em resultados
+  </footer>
+
+  <!-- Feedback de cópia -->
+  <div class="copy-feedback" id="copyFeedback">✓ Copiado para a área de transferência!</div>
+
+
+  <!-- ══════════════════════════════════════════════════════════
+       JAVASCRIPT — Toda a lógica da aplicação em Vanilla JS puro
+       ══════════════════════════════════════════════════════════ -->
+  <script>
+    // ═══════════════════════════════════════════════════════════
+    // SEÇÃO 1: DADOS — Templates e estrutura das 5 camadas
+    // ═══════════════════════════════════════════════════════════
+
+    /**
+     * Biblioteca de templates pré-prontos.
+     * Cada template tem um preenchimento sugerido para as 5 camadas.
+     */
+    const TEMPLATES = [
+      {
+        id: 'negocios',
+        icon: '💼',
+        nome: 'Negócios e Estratégia',
+        desc: 'Planos, análises e decisões',
+        camadas: {
+          persona:    'Um estrategista de negócios sênior com experiência em consultoria McKinsey, pragmático e orientado a resultados',
+          contexto:   'Minha empresa é uma PME brasileira buscando crescimento sustentável no mercado atual',
+          objetivo:   'Quero um plano estratégico estruturado com objetivos SMART, ações priorizadas por impacto e cronograma realista',
+          restricoes: 'Sem jargões acadêmicos. Foco em ações que podem ser implementadas com equipe pequena e orçamento limitado',
+          tom:        'Direto, analítico, sem rodeios. Use bullet points e números concretos sempre que possível'
+        }
+      },
+      {
+        id: 'conteudo',
+        icon: '✍️',
+        nome: 'Criação de Conteúdo',
+        desc: 'Posts, artigos e copy',
+        camadas: {
+          persona:    'Um copywriter experiente especializado em conteúdo que converte, com voz autêntica e estilo conversacional',
+          contexto:   'Crio conteúdo para redes sociais e blog focado em meu público-alvo brasileiro',
+          objetivo:   'Preciso de conteúdo que engaje genuinamente, gere valor e conduza o leitor a uma ação específica',
+          restricoes: 'Sem clichês de marketing. Sem frases genéricas como "no mundo atual" ou "é muito importante". Evitar excesso de emojis',
+          tom:        'Conversacional, inteligente, com personalidade. Parece humano, não robô corporativo'
+        }
+      },
+      {
+        id: 'programacao',
+        icon: '💻',
+        nome: 'Programação e Tech',
+        desc: 'Código, arquitetura e debug',
+        camadas: {
+          persona:    'Um engenheiro de software sênior fullstack com 10+ anos de experiência, que valoriza código limpo e boas práticas',
+          contexto:   'Estou desenvolvendo uma solução de software e preciso de orientação técnica precisa e eficiente',
+          objetivo:   'Quero código funcional, bem comentado, seguindo boas práticas e com explicação das decisões de design',
+          restricoes: 'Sempre explique o raciocínio por trás das escolhas. Alerte sobre possíveis problemas de performance ou segurança. Use a linguagem que eu especificar',
+          tom:        'Técnico mas acessível. Prefiro exemplos concretos a explicações abstratas'
+        }
+      },
+      {
+        id: 'aprendizado',
+        icon: '🎓',
+        nome: 'Aprendizado e Estudo',
+        desc: 'Explicações e métodos de estudo',
+        camadas: {
+          persona:    'Um professor excepcional que domina o tema e tem talento natural para simplificar o complexo sem perder a profundidade',
+          contexto:   'Sou um estudante com nível de conhecimento básico/intermediário no tema que quero aprender',
+          objetivo:   'Quero entender o assunto de forma profunda, com exemplos práticos e conexões com coisas que já sei',
+          restricoes: 'Evite explicações que assumem conhecimento avançado. Use analogias e exemplos do cotidiano. Estruture em progressão do simples ao complexo',
+          tom:        'Didático, paciente, motivador. Celebra o progresso e torna o aprendizado estimulante'
+        }
+      },
+      {
+        id: 'criativa',
+        icon: '🎨',
+        nome: 'Escrita Criativa',
+        desc: 'Ficção, roteiros e narrativas',
+        camadas: {
+          persona:    'Um escritor criativo com domínio de narrativa, desenvolvimento de personagens e uso magistral da linguagem',
+          contexto:   'Estou trabalhando em um projeto criativo que precisa de voz única e impacto emocional genuíno',
+          objetivo:   'Quero uma criação que surpreenda, que tenha tensão dramática, personagens com profundidade e final memorável',
+          restricoes: 'Evite clichês narrativos. Mostre em vez de contar. Respeite o tom e gênero que eu estabelecer. Sem finais preguiçosos',
+          tom:        'Literário mas acessível, com ritmo que prende a atenção do começo ao fim'
+        }
+      },
+      {
+        id: 'analise',
+        icon: '🔍',
+        nome: 'Análise e Decisão',
+        desc: 'Avaliações e frameworks',
+        camadas: {
+          persona:    'Um analista crítico com raciocínio estruturado, que apresenta múltiplas perspectivas antes de chegar a uma recomendação',
+          contexto:   'Preciso tomar uma decisão importante ou entender profundamente um problema complexo',
+          objetivo:   'Quero uma análise estruturada com prós e contras, riscos identificados e uma recomendação clara e justificada',
+          restricoes: 'Não force uma resposta se o cenário é genuinamente incerto. Destaque os pressupostos da análise. Seja honesto sobre limitações',
+          tom:        'Racional, imparcial, fundamentado. Mais like um advisor experiente, menos like um oráculo'
+        }
+      },
+      {
+        id: 'produtividade',
+        icon: '⚡',
+        nome: 'Produtividade Pessoal',
+        desc: 'Rotinas, hábitos e sistemas',
+        camadas: {
+          persona:    'Um coach de produtividade pragmático que combina ciência comportamental com experiência prática real',
+          contexto:   'Quero melhorar minha eficiência e criar sistemas sustentáveis que funcionem no longo prazo',
+          objetivo:   'Quero um sistema de produtividade personalizado com rotinas claras, ferramentas específicas e métricas de acompanhamento',
+          restricoes: 'Sem fórmulas milagrosas. Tudo deve ser implementável a partir de amanhã. Considere que tenho limitações reais de tempo e energia',
+          tom:        'Motivador mas realista. Sem hype de guru. Com humor quando apropriado'
+        }
+      },
+      {
+        id: 'brainstorm',
+        icon: '🌪️',
+        nome: 'Brainstorming',
+        desc: 'Ideias, inovação e criatividade',
+        camadas: {
+          persona:    'Um facilitador criativo que combina pensamento lateral, SCAMPER e primeiro princípios para gerar ideias inesperadas',
+          contexto:   'Preciso de ideias frescas e inesperadas para resolver um problema ou explorar uma oportunidade',
+          objetivo:   'Quero um mínimo de 10 ideias diversas, incluindo as óbvias E as não convencionais, com breve justificativa de cada',
+          restricoes: 'Não autocensure por "viabilidade". Inclua ideias ousadas. Misture referências de diferentes indústrias e contextos',
+          tom:        'Expansivo, entusiasmado, sem filtros iniciais. Avaliação vem depois'
+        }
+      }
+    ];
+
+    // ─────────────────────────────────────────────────────────
+    // As 5 camadas do prompt perfeito — com perguntas e sugestões
+    // ─────────────────────────────────────────────────────────
+
+    /**
+     * Definição de cada etapa da entrevista.
+     * As sugestões são dinâmicas: podem usar o contexto das respostas anteriores.
+     * A função `getSugestoes(respostas)` recebe as respostas até agora.
+     */
+    const ETAPAS = [
+      {
+        id: 'persona',
+        nome: 'Persona',
+        emoji: '🎭',
+        pergunta: (r) => `Se seu prompt fosse dado a uma pessoa específica, quem seria ela? Qual é a voz que você quer ouvir respondendo?`,
+        dica: 'A persona define o filtro de toda a resposta. Um estrategista e um professor darão respostas completamente diferentes sobre o mesmo tema.',
+        getSugestoes: (r) => [
+          'Um especialista sênior no tema, direto e sem enrolação, que prioriza soluções práticas acima de qualquer teoria',
+          'Um professor brilhante com talento para simplificar o complexo, paciente, que usa analogias do cotidiano',
+          'Um consultor estratégico perspicaz que questiona seus pressupostos antes de dar qualquer resposta'
+        ]
+      },
+      {
+        id: 'contexto',
+        nome: 'Contexto',
+        emoji: '🌍',
+        pergunta: (r) => `Agora me diga: qual é o cenário real em que esse prompt vai ser usado? Quanto mais eu souber do seu mundo, mais certeiro o resultado.`,
+        dica: 'Contexto é o que transforma uma resposta genérica numa resposta que parece feita só para você.',
+        getSugestoes: (r) => {
+          const base = [
+            'Sou um profissional experiente buscando uma perspectiva externa para um desafio específico do meu setor',
+            'Estou começando agora, sem experiência avançada no tema, e preciso de orientação que não assuma conhecimento prévio',
+            'Já tentei soluções convencionais e não funcionaram — preciso de abordagens não óbvias'
+          ];
+          // Se a persona já foi respondida, personaliza levemente
+          if (r.persona) {
+            base[0] = `Sou um profissional que já trabalha com ${r.persona.split(' ').slice(0,3).join(' ')} e preciso de insights que vão além do básico`;
+          }
+          return base;
+        }
+      },
+      {
+        id: 'objetivo',
+        nome: 'Objetivo e Formato',
+        emoji: '🎯',
+        pergunta: (r) => `O que você quer receber, exatamente? Não o tema — o entregável. Uma lista? Um plano? Um texto para publicar? Uma análise?`,
+        dica: 'IAs adoram entregar o que pediram. Se você pede "ajuda", recebe algo vago. Se pede "um plano em 5 etapas com exemplos", recebe exatamente isso.',
+        getSugestoes: (r) => [
+          'Um plano de ação estruturado em etapas numeradas, com exemplos concretos e prazo estimado para cada fase',
+          'Uma análise completa com prós, contras e uma recomendação final clara e justificada',
+          'Um texto pronto para uso imediato, sem que eu precise editar muito, no formato que eu vou especificar'
+        ]
+      },
+      {
+        id: 'restricoes',
+        nome: 'Restrições',
+        emoji: '🚧',
+        pergunta: (r) => `O que você definitivamente NÃO quer? Quais armadilhas, clichês ou formatos você quer evitar a qualquer custo?`,
+        dica: 'Restrições são filtros de qualidade. Dizer o que você não quer é tão poderoso quanto dizer o que quer.',
+        getSugestoes: (r) => [
+          'Sem respostas genéricas ou que eu poderia encontrar no Google. Quero especificidade e profundidade real',
+          'Sem introduções longas, sem disclaimers excessivos, sem "é importante lembrar que". Vá direto ao ponto',
+          'Evite suposições sobre meu nível de conhecimento. Não simplifique demais, mas também não use jargões sem explicar'
+        ]
+      },
+      {
+        id: 'tom',
+        nome: 'Tom e Estilo',
+        emoji: '🎨',
+        pergunta: (r) => `Por último: qual é a vibe da resposta que você quer? Como você quer se sentir ao lê-la?`,
+        dica: 'Tom é a diferença entre "informativo" e "transformador". A mesma informação entregue com voz certa muda tudo.',
+        getSugestoes: (r) => [
+          'Direto, denso, sem frescura — quero extrair o máximo de valor em cada linha, sem frases de efeito',
+          'Conversacional e envolvente — quero sentir que estou conversando com alguém que realmente entende o meu problema',
+          'Estruturado e analítico — com headers, listas e exemplos bem organizados para fácil referência futura'
+        ]
+      }
+    ];
+
+    // ═══════════════════════════════════════════════════════════
+    // SEÇÃO 2: ESTADO DA APLICAÇÃO
+    // ═══════════════════════════════════════════════════════════
+
+    /** Estado global da entrevista */
+    let estado = {
+      etapaAtual: 0,          // Índice da etapa (0-4)
+      respostas: {},           // { persona, contexto, objetivo, restricoes, tom }
+      templateBase: null,      // Template carregado (se houver)
+      modoElevacao: false,     // Se veio do Modo Livre
+      promptElevado: ''        // Texto do prompt elevado (Modo Livre)
+    };
+
+    // ═══════════════════════════════════════════════════════════
+    // SEÇÃO 3: NAVEGAÇÃO ENTRE TELAS
+    // ═══════════════════════════════════════════════════════════
+
+    /** Mostra apenas a tela com o ID especificado */
+    function mostrarTela(id) {
+      ['screenHome', 'screenFree', 'screenInterview', 'screenResult'].forEach(sid => {
+        const el = document.getElementById(sid);
+        el.style.display = sid === id ? 'block' : 'none';
+      });
+    }
+
+    function voltarHome() {
+      resetarEstado();
+      mostrarTela('screenHome');
+    }
+
+    function confirmarSaidaEntrevista() {
+      // Saída direta (sem confirm nativo para manter fluidez)
+      voltarHome();
+    }
+
+    function voltarModoLivre() {
+      document.getElementById('freeElevatedResult').style.display = 'none';
+      document.getElementById('freeModeInput').style.display = 'flex';
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // SEÇÃO 4: MODO ENTREVISTA GUIADA
+    // ═══════════════════════════════════════════════════════════
+
+    /** Inicia o modo entrevista do zero */
+    function entrarModoEntrevista(templateId) {
+      resetarEstado();
+
+      // Carrega template se foi passado
+      if (templateId) {
+        const tpl = TEMPLATES.find(t => t.id === templateId);
+        if (tpl) {
+          estado.templateBase = tpl;
+          // Pré-preenche as respostas com o template
+          Object.assign(estado.respostas, tpl.camadas);
+        }
+      }
+
+      estado.etapaAtual = 0;
+      mostrarTela('screenInterview');
+      renderizarEtapa();
+    }
+
+    /** Renderiza a etapa atual da entrevista */
+    function renderizarEtapa() {
+      const etapa = ETAPAS[estado.etapaAtual];
+      const total = ETAPAS.length;
+      const atual = estado.etapaAtual;
+
+      // ── Barra de progresso ──
+      renderizarBarra(atual);
+
+      // ── Resposta anterior (badge) ──
+      const savedWrap = document.getElementById('savedAnswerWrap');
+      const resp = estado.respostas[etapa.id];
+      if (resp) {
+        savedWrap.style.display = 'block';
+        document.getElementById('savedAnswerPreview').textContent =
+          resp.length > 60 ? resp.substring(0, 60) + '…' : resp;
+      } else {
+        savedWrap.style.display = 'none';
+      }
+
+      // ── Pergunta ──
+      document.getElementById('questionText').textContent =
+        etapa.pergunta(estado.respostas);
+      document.getElementById('questionHint').textContent = '💡 ' + etapa.dica;
+
+      // ── Sugestões contextuais ──
+      const sugestoes = etapa.getSugestoes(estado.respostas);
+      const grid = document.getElementById('suggestionsGrid');
+      grid.innerHTML = sugestoes.map((s, i) => `
+        <button class="suggestion-card" onclick="selecionarSugestao(${i})">
+          <span class="s-num">${i + 1}</span>
+          <span class="s-text">${s}</span>
+          <span class="s-arrow">→</span>
+        </button>
+      `).join('');
+
+      // ── Campo de resposta ──
+      const campo = document.getElementById('customAnswer');
+      campo.value = resp || '';
+      // Se template, mostra valor do template como placeholder
+      if (!resp && estado.templateBase) {
+        campo.placeholder = estado.templateBase.camadas[etapa.id] || 'Escreva aqui ou escolha uma sugestão acima...';
+      } else {
+        campo.placeholder = 'Escreva aqui ou escolha uma sugestão acima...';
+      }
+
+      // ── Botões de ação ──
+      document.getElementById('btnBack').style.display = atual > 0 ? 'inline-flex' : 'none';
+      const btnLabel = document.getElementById('btnNextLabel');
+      btnLabel.textContent = atual === total - 1 ? '✦ Gerar Prompt Completo' : 'Próxima camada →';
+    }
+
+    /** Renderiza os dots da barra de progresso */
+    function renderizarBarra(atual) {
+      const stepsEl = document.getElementById('progressSteps');
+      stepsEl.innerHTML = ETAPAS.map((e, i) => {
+        let cls = 'progress-step';
+        if (i < atual) cls += ' done';
+        else if (i === atual) cls += ' active';
+        return `
+          <div class="${cls}">
+            <div class="step-dot">${i < atual ? '✓' : e.emoji}</div>
+            <span class="step-label">${e.nome}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('progressTitle').textContent =
+        `Camada ${atual + 1} de ${ETAPAS.length}: ${ETAPAS[atual].nome}`;
+      document.getElementById('progressCount').textContent =
+        `${Math.round((atual / ETAPAS.length) * 100)}% concluído`;
+    }
+
+    /** Clique em uma sugestão preenche o campo */
+    function selecionarSugestao(idx) {
+      const sugestoes = ETAPAS[estado.etapaAtual].getSugestoes(estado.respostas);
+      document.getElementById('customAnswer').value = sugestoes[idx];
+      // Destaque visual no card
+      document.querySelectorAll('.suggestion-card').forEach((el, i) => {
+        el.style.borderColor = i === idx ? 'var(--accent)' : '';
+        el.style.background  = i === idx ? 'var(--accent-dim)' : '';
+      });
+    }
+
+    /** Avança para a próxima etapa ou gera o resultado */
+    function avancarEtapa() {
+      const etapa = ETAPAS[estado.etapaAtual];
+      const valor = document.getElementById('customAnswer').value.trim();
+
+      // Salva a resposta (mesmo vazia, mas avisa)
+      if (!valor) {
+        document.getElementById('customAnswer').style.borderColor = 'var(--accent)';
+        document.getElementById('customAnswer').focus();
+        document.getElementById('customAnswer').placeholder = '⚠ Escreva algo ou escolha uma sugestão acima...';
+        return;
+      }
+      document.getElementById('customAnswer').style.borderColor = '';
+
+      estado.respostas[etapa.id] = valor;
+
+      if (estado.etapaAtual < ETAPAS.length - 1) {
+        estado.etapaAtual++;
+        renderizarEtapa();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        // Última etapa — gera o resultado
+        gerarResultado();
+      }
+    }
+
+    /** Volta para a etapa anterior */
+    function etapaAnterior() {
+      if (estado.etapaAtual > 0) {
+        // Salva o que estava escrito antes de voltar
+        const etapa = ETAPAS[estado.etapaAtual];
+        const valor = document.getElementById('customAnswer').value.trim();
+        if (valor) estado.respostas[etapa.id] = valor;
+
+        estado.etapaAtual--;
+        renderizarEtapa();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    /** Pula a etapa atual (resposta fica vazia) */
+    function pularEtapa() {
+      const etapa = ETAPAS[estado.etapaAtual];
+      // Remove a resposta desta etapa se existia
+      delete estado.respostas[etapa.id];
+
+      if (estado.etapaAtual < ETAPAS.length - 1) {
+        estado.etapaAtual++;
+        renderizarEtapa();
+      } else {
+        gerarResultado();
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // SEÇÃO 5: MODO LIVRE COM ELEVAÇÃO INSTANTÂNEA
+    // ═══════════════════════════════════════════════════════════
+
+    function entrarModoLivre() {
+      mostrarTela('screenFree');
+      document.getElementById('freeModeInput').style.display = 'flex';
+      document.getElementById('freeElevatedResult').style.display = 'none';
+      document.getElementById('freeTextInput').value = '';
+    }
+
+    /**
+     * Motor de elevação de prompts.
+     * Analisa o texto vago e gera uma versão estruturada.
+     * Lógica puramente local — sem API.
+     */
+    function elevarPrompt() {
+      const input = document.getElementById('freeTextInput').value.trim();
+      if (!input || input.length < 5) {
+        document.getElementById('freeTextInput').placeholder = '⚠ Escreva pelo menos uma frase sobre o que você quer...';
+        document.getElementById('freeTextInput').focus();
+        return;
+      }
+
+      const elevado = construirPromptElevado(input);
+      estado.promptElevado = elevado;
+
+      document.getElementById('elevatedText').textContent = elevado;
+      document.getElementById('freeModeInput').style.display = 'none';
+      document.getElementById('freeElevatedResult').style.display = 'block';
+    }
+
+    /**
+     * Constrói um prompt elevado a partir de um texto vago.
+     * Usa heurísticas para detectar a intenção e enriquecer.
+     * @param {string} texto - Texto bruto do usuário
+     * @returns {string} Prompt elevado e estruturado
+     */
+    function construirPromptElevado(texto) {
+      const t = texto.toLowerCase();
+
+      // ── Detecção de categoria ──
+      let categoria = 'geral';
+      if (t.match(/marketing|vend|client|marca|brand|campanha/))      categoria = 'marketing';
+      if (t.match(/e-?mail|mensagem|carta|resposta|comunicar/))        categoria = 'comunicacao';
+      if (t.match(/código|programar|desenvolv|app|sistema|bug|api/))   categoria = 'tech';
+      if (t.match(/aprender|estudar|entender|explicar|curso/))         categoria = 'aprendizado';
+      if (t.match(/plan|estratégi|meta|objetivo|crescer/))             categoria = 'estrategia';
+      if (t.match(/texto|artigo|post|conteúdo|escrever|blog/))         categoria = 'conteudo';
+      if (t.match(/decisão|escolha|devo|vale|comprar|mudar/))          categoria = 'decisao';
+      if (t.match(/ideia|criativ|opções|possibilidades|inovar/))       categoria = 'brainstorm';
+      if (t.match(/rotina|produtiv|hábito|organizar|gestão do tempo/)) categoria = 'produtividade';
+
+      // ── Personas por categoria ──
+      const personas = {
+        marketing:     'um especialista em marketing digital e growth com experiência em empresas de alta performance',
+        comunicacao:   'um comunicador estratégico que equilibra empatia, clareza e persuasão',
+        tech:          'um engenheiro de software sênior com visão de arquitetura e boas práticas',
+        aprendizado:   'um professor brilhante que domina o tema e tem o dom de tornar o complexo acessível',
+        estrategia:    'um estrategista com mentalidade de consultor McKinsey e experiência em execução real',
+        conteudo:      'um copywriter experiente com voz autêntica e domínio de narrativa',
+        decisao:       'um analista crítico que mapeia cenários, riscos e toma partido com clareza',
+        brainstorm:    'um facilitador criativo que usa pensamento lateral e primeiros princípios para gerar ideias não óbvias',
+        produtividade: 'um coach de produtividade pragmático baseado em ciência comportamental',
+        geral:         'um especialista sênior no assunto, pragmático e orientado a resultados concretos'
+      };
+
+      // ── Formatos por categoria ──
+      const formatos = {
+        marketing:     'um plano estruturado com objetivo, público-alvo, canais, mensagem-chave e KPIs mensuráveis',
+        comunicacao:   'um texto pronto para envio, com abertura que gera rapport, corpo com valor claro e CTA específico',
+        tech:          'código funcional e comentado, com explicação das decisões e alertas sobre pontos de atenção',
+        aprendizado:   'uma explicação do básico ao avançado com exemplos concretos, analogias e exercícios de fixação',
+        estrategia:    'um plano em etapas com objetivos SMART, ações priorizadas por impacto e cronograma realista',
+        conteudo:      'um conteúdo completo e pronto para publicação, com gancho forte, desenvolvimento e encerramento memorável',
+        decisao:       'uma análise estruturada com cenários, prós e contras explícitos e uma recomendação final justificada',
+        brainstorm:    'no mínimo 10 ideias diversas — das óbvias às ousadas — com uma linha de justificativa cada',
+        produtividade: 'um sistema prático implementável a partir de amanhã, com rotinas, ferramentas e métricas de acompanhamento',
+        geral:         'uma resposta completa, estruturada e diretamente aplicável à minha situação'
+      };
+
+      const persona  = personas[categoria];
+      const formato  = formatos[categoria];
+
+      // ── Monta o prompt elevado ──
+      return `Aja como ${persona}.
+
+Contexto: ${capitalizar(texto.replace(/^(me\s+)?(ajuda|ajude|preciso|quero|gostaria)\s+(a\s+)?/i, '').trim() || texto)}.
+
+Objetivo: Quero receber ${formato}.
+
+Instruções adicionais:
+• Seja específico e concreto — evite respostas genéricas que poderiam servir para qualquer pessoa
+• Vá direto ao ponto, sem introduções longas ou disclaimers desnecessários
+• Se precisar fazer alguma suposição sobre meu contexto, declare-a explicitamente
+• Ao final, indique o próximo passo mais importante que eu deveria tomar
+
+Tom: direto, perspicaz, orientado a resultado real.`;
+    }
+
+    /** Capitaliza a primeira letra de uma string */
+    function capitalizar(str) {
+      if (!str) return str;
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    /** Usa o prompt elevado diretamente (vai para o resultado) */
+    function usarPromptElevado() {
+      mostrarTela('screenResult');
+      renderizarResultadoSimples(estado.promptElevado);
+    }
+
+    /**
+     * Entra na entrevista guiada com dados pré-deduzidos do texto vago.
+     * Tenta inferir persona e objetivo para pré-preencher.
+     */
+    function refinarComEntrevista() {
+      estado.modoElevacao = true;
+      // Extrai linhas do prompt elevado para pré-preencher
+      const linhas = estado.promptElevado.split('\n');
+      linhas.forEach(linha => {
+        if (linha.startsWith('Aja como ')) {
+          estado.respostas.persona = linha.replace('Aja como ', '').replace('.','').trim();
+        }
+        if (linha.startsWith('Objetivo: Quero receber ')) {
+          estado.respostas.objetivo = linha.replace('Objetivo: Quero receber ', '').replace('.','').trim();
+        }
+        if (linha.startsWith('Tom: ')) {
+          estado.respostas.tom = linha.replace('Tom: ', '').trim();
+        }
+      });
+      estado.etapaAtual = 0;
+      mostrarTela('screenInterview');
+      renderizarEtapa();
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // SEÇÃO 6: GERAÇÃO E EXIBIÇÃO DO RESULTADO FINAL
+    // ═══════════════════════════════════════════════════════════
+
+    /**
+     * Compila as 5 camadas em um prompt estruturado e poderoso.
+     * Exibe na tela de resultado com detalhamento por camada.
+     */
+    function gerarResultado() {
+      const r = estado.respostas;
+
+      // ── Monta o prompt final ──
+      const partes = [];
+
+      if (r.persona) {
+        partes.push(`Aja como ${r.persona}.`);
+      }
+
+      if (r.contexto) {
+        partes.push(`\nContexto sobre minha situação: ${r.contexto}`);
+      }
+
+      if (r.objetivo) {
+        partes.push(`\nO que preciso de você: ${r.objetivo}`);
+      }
+
+      if (r.restricoes) {
+        partes.push(`\nImportante — o que eu definitivamente não quero:\n${r.restricoes}`);
+      }
+
+      if (r.tom) {
+        partes.push(`\nTom e estilo da resposta: ${r.tom}`);
+      }
+
+      // Instrução de fechamento sempre presente
+      partes.push(`\nSe precisar fazer suposições sobre meu contexto para dar uma resposta mais precisa, declare-as explicitamente antes de começar.`);
+
+      const promptFinal = partes.join('\n');
+
+      // ── Renderiza a tela de resultado ──
+      mostrarTela('screenResult');
+
+      // Detalhamento das camadas
+      const layersEl = document.getElementById('resultLayers');
+      layersEl.innerHTML = ETAPAS.map(etapa => {
+        const val = r[etapa.id];
+        if (!val) return `
+          <div class="layer-item">
+            <div class="layer-name">${etapa.emoji} ${etapa.nome}</div>
+            <div class="layer-value" style="color:var(--text-dim);font-style:italic">Não definido (pulado)</div>
+          </div>`;
+        return `
+          <div class="layer-item">
+            <div class="layer-name">${etapa.emoji} ${etapa.nome}</div>
+            <div class="layer-value">${val}</div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('finalPromptText').textContent = promptFinal;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * Exibe um resultado simplificado (para o prompt elevado do Modo Livre).
+     * @param {string} texto - Texto do prompt
+     */
+    function renderizarResultadoSimples(texto) {
+      const layersEl = document.getElementById('resultLayers');
+      layersEl.innerHTML = `
+        <div class="layer-item">
+          <div class="layer-name">⚡ Prompt Elevado Automaticamente</div>
+          <div class="layer-value" style="color:var(--text-muted);font-size:0.82rem">
+            Gerado a partir do seu pedido original com detecção automática de persona, objetivo e tom.
+            Para refinamento com as 5 camadas, use o botão "Refinar" abaixo.
+          </div>
+        </div>
+      `;
+      document.getElementById('finalPromptText').textContent = texto;
+    }
+
+    /** Copia o prompt para o clipboard com feedback visual */
+    function copiarPrompt() {
+      const texto = document.getElementById('finalPromptText').textContent;
+      const btn = document.getElementById('btnCopy');
+      const feedback = document.getElementById('copyFeedback');
+
+      // Tenta clipboard moderno, fallback para execCommand
+      const tentarCopiar = () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(texto);
+        }
+        // Fallback
+        const el = document.createElement('textarea');
+        el.value = texto;
+        el.style.position = 'fixed';
+        el.style.opacity = '0';
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+        return Promise.resolve();
+      };
+
+      tentarCopiar().then(() => {
+        btn.textContent = '✓ Copiado!';
+        btn.classList.add('copied');
+        feedback.classList.add('show');
+        setTimeout(() => {
+          btn.textContent = '📋 Copiar Prompt';
+          btn.classList.remove('copied');
+          feedback.classList.remove('show');
+        }, 2500);
+      }).catch(() => {
+        btn.textContent = '⚠ Selecione e copie manualmente';
+        setTimeout(() => { btn.textContent = '📋 Copiar Prompt'; }, 3000);
+      });
+    }
+
+    /** Refina o resultado — volta à entrevista com os dados atuais */
+    function refinarResultado() {
+      estado.etapaAtual = 0;
+      mostrarTela('screenInterview');
+      renderizarEtapa();
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // SEÇÃO 7: INICIALIZAÇÃO E UTILITÁRIOS
+    // ═══════════════════════════════════════════════════════════
+
+    /** Reseta o estado para começar do zero */
+    function resetarEstado() {
+      estado = {
+        etapaAtual: 0,
+        respostas: {},
+        templateBase: null,
+        modoElevacao: false,
+        promptElevado: ''
+      };
+    }
+
+    /** Renderiza a grade de templates na tela inicial */
+    function renderizarTemplates() {
+      const grid = document.getElementById('templatesGrid');
+      grid.innerHTML = TEMPLATES.map(tpl => `
+        <button class="template-chip" onclick="entrarModoEntrevista('${tpl.id}')">
+          <span class="t-icon">${tpl.icon}</span>
+          <span class="t-name">${tpl.nome}</span>
+          <span class="t-desc">${tpl.desc}</span>
+        </button>
+      `).join('');
+    }
+
+    /** Atalho de teclado: Enter no campo de resposta avança */
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.ctrlKey) {
+        // Ctrl+Enter avança na entrevista
+        const telaInterview = document.getElementById('screenInterview');
+        if (telaInterview.style.display !== 'none') {
+          avancarEtapa();
+        }
+      }
+    });
+
+    // ── Inicialização ──
+    renderizarTemplates();
+    mostrarTela('screenHome');
+  </script>
+
+</body>
+</html>
